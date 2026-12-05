@@ -120,22 +120,22 @@ public class ResultCpsCheck implements CpsCheck {
 			return "Result Check";
 		}
 
-		public ListBoxModel doFillMatchTypeItems(@AncestorInPath Item item, @QueryParameter String matchType) {
+		public ListBoxModel doFillMatchTypeItems(@AncestorInPath final Item item, @QueryParameter String matchType) {
 			matchType = StringUtils.trimToNull(matchType);
 			matchType = matchType != null && MATCH_TYPES.contains(matchType) ? matchType : MATCH_TYPE__EQUAL;
 			final ListBoxModel dropdown = new ListBoxModel();
 			for (String type : MATCH_TYPES) {
-				dropdown.add(new Option(type, type, type == matchType));
+				dropdown.add(new Option(type, type, matchType.equals(type)));
 			}
 			return dropdown;
 		}
 
-		public ListBoxModel doFillValueItems(@AncestorInPath Item item, @QueryParameter String value) {
+		public ListBoxModel doFillValueItems(@AncestorInPath final Item item, @QueryParameter String value) {
 			value = StringUtils.trimToNull(value);
 			value = value != null && RESULTS.contains(value) ? value : RESULT__SUCCESS;
 			final ListBoxModel dropdown = new ListBoxModel();
 			for (String type : RESULTS) {
-				dropdown.add(new Option(type, type, type == value));
+				dropdown.add(new Option(type, type, value.equals(type)));
 			}
 			return dropdown;
 		}

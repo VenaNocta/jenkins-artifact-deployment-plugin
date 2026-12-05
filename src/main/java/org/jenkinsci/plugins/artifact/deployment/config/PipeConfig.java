@@ -66,7 +66,7 @@ public class PipeConfig
 	}
 
 	public PipeConfig(final UUID uuid, final String name, final String description) {
-		this.uuid = IdentifierUtils.fixNull(uuid);
+		this.uuid = IdentifierUtils.nonNullOrRandom(uuid);
 		this.name = Util.fixEmptyAndTrim(name);
 		this.description = Util.fixEmptyAndTrim(description);
 	}
@@ -108,9 +108,8 @@ public class PipeConfig
 
 	@Override
 	public NamedPipeRef toNamedRef() {
-		final NamedPipeRef ref = new NamedPipeRef();
+		final NamedPipeRef ref = new NamedPipeRef(getUuid());
 		ref.setReadonly(true);
-		ref.setUuidValue(getUuid());
 		ref.setName(getName());
 		return ref;
 	}

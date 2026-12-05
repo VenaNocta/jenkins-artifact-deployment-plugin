@@ -15,11 +15,15 @@
  */
 package org.jenkinsci.plugins.artifact.deployment.config;
 
+import java.util.UUID;
+
 import org.jenkinsci.plugins.identifieddata.api.IdentifierUtils;
 import org.jenkinsci.plugins.identifieddata.api.NamedRefUUID;
 import org.kohsuke.stapler.AncestorInPath;
 import org.kohsuke.stapler.DataBoundConstructor;
 import org.kohsuke.stapler.QueryParameter;
+
+import edu.umd.cs.findbugs.annotations.Nullable;
 import hudson.Extension;
 import hudson.model.Item;
 import hudson.util.ListBoxModel;
@@ -28,9 +32,13 @@ public class NamedPipeRef extends NamedRefUUID {
 
 	private static final long serialVersionUID = 1L;
 
+	public NamedPipeRef(@Nullable final UUID uuidValue) {
+		super(uuidValue);
+	}
+
 	@DataBoundConstructor
-	public NamedPipeRef() {
-		super();
+	public NamedPipeRef(@Nullable final String uuid) {
+		super(uuid);
 	}
 
 	@Extension

@@ -40,6 +40,7 @@ import org.jenkinsci.plugins.artifact.deployment.steps.CpsDeployTask;
 import org.kohsuke.stapler.DataBoundConstructor;
 import org.kohsuke.stapler.DataBoundSetter;
 
+import edu.umd.cs.findbugs.annotations.NonNull;
 import hudson.AbortException;
 import hudson.Extension;
 import hudson.FilePath;
@@ -288,10 +289,12 @@ public class CreateCompressedArchiveTask implements DeploymentTask {
 			archiveStream.closeArchiveEntry();
 		}
 
-		protected FilePath getWorkspace(final Run<?, ?> run) throws IOException, InterruptedException {
+		protected FilePath getWorkspace(@NonNull final Run<?, ?> run) throws IOException, InterruptedException {
 			final Node node = Jenkins.get();
 			final FilePath wsRoot = node.createPath(run.getRootDir()
 					.getAbsolutePath() + "/deployTasks");
+			if (wsRoot == null)
+				throw new IOException("Node " + node.getNodeName() + " is offline");
 			wsRoot.mkdirs();
 			return wsRoot.createTempDir("createCompressedArchive", null);
 		}

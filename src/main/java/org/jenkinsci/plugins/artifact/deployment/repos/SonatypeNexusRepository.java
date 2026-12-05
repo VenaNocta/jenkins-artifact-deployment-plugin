@@ -59,6 +59,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 
 import edu.umd.cs.findbugs.annotations.CheckForNull;
 import edu.umd.cs.findbugs.annotations.NonNull;
+import edu.umd.cs.findbugs.annotations.Nullable;
 import hudson.Extension;
 import hudson.ProxyConfiguration;
 import hudson.Util;
@@ -147,8 +148,9 @@ public class SonatypeNexusRepository extends AArtifactRepository implements With
 		// TODO implement!
 		// consider tracking the owner(item)!
 		final Item item = null;
+		final String repo = this.repo;
 
-		if (this.uri == null || this.repo == null)
+		if (this.uri == null || repo == null)
 			return Set.of();
 		final URIBuilder b = new URIBuilder(this.uri).appendPath("/service/rest/");
 		final URI repoURI = b.withChildPath("v1/repositories")
@@ -190,7 +192,7 @@ public class SonatypeNexusRepository extends AArtifactRepository implements With
 				final String repoId = getValue(node.get("name"));
 				final String format = getValue(node.get("format"));
 				final String type = getValue(node.get("type"));
-				if (!this.repo.equals(repoId) || format == null || type == null)
+				if (!repo.equals(repoId) || format == null || type == null)
 					continue;
 				// set.add(ArtifactRepositoryTags.TYPE__SOURCE);
 				if ("hosted".equals(type)) {
@@ -214,7 +216,7 @@ public class SonatypeNexusRepository extends AArtifactRepository implements With
 	}
 
 	@DataBoundSetter
-	public void setUri(@NonNull String uri) {
+	public void setUri(@Nullable String uri) {
 		final URIBuilder builder;
 		try {
 			builder = URIBuilder.fromString(uri);
@@ -232,12 +234,12 @@ public class SonatypeNexusRepository extends AArtifactRepository implements With
 	}
 
 	@DataBoundSetter
-	public void setRepo(@NonNull final String repo) {
+	public void setRepo(@Nullable final String repo) {
 		this.repo = Util.fixEmptyAndTrim(repo);
 	}
 
 	@DataBoundSetter
-	public void setCredentialId(@CheckForNull final String credentialId) {
+	public void setCredentialId(@Nullable final String credentialId) {
 		this.credentialId = Util.fixEmptyAndTrim(credentialId);
 	}
 

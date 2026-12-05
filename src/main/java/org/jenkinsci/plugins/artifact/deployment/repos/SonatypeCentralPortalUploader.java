@@ -71,14 +71,18 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import hudson.AbortException;
 import hudson.model.Result;
+import jenkins.runeduniverse.utils.logging.TreeStyle;
 import jenkins.util.VirtualFile;
 import net.runeduniverse.lib.utils.common.URIBuilder;
 import net.runeduniverse.lib.utils.logging.log.DefaultCompoundTree;
 import net.runeduniverse.lib.utils.logging.log.api.CompoundTree;
 import net.runeduniverse.lib.utils.logging.log.api.CompoundTreeStyle;
 
+@SuppressFBWarnings(value = "MS_PKGPROTECT",
+		justification = "These constants are intentionally exposed as public API for downstream plugin integrations.")
 public class SonatypeCentralPortalUploader extends ACpsDeployTask {
 
 	public static final String[] OPTION_PUBLISHING_TYPE = //
@@ -117,8 +121,6 @@ public class SonatypeCentralPortalUploader extends ACpsDeployTask {
 	private static final long serialVersionUID = 1L;
 
 	protected final SonatypeCentralPortalRepository repoConfig;
-
-	private CompoundTreeStyle style = null;
 
 	public SonatypeCentralPortalUploader(final SonatypeCentralPortalRepository repo) {
 		this.repoConfig = repo;
@@ -175,40 +177,7 @@ public class SonatypeCentralPortalUploader extends ACpsDeployTask {
 	}
 
 	protected CompoundTreeStyle getStyle() {
-		if (this.style == null) {
-			this.style = new CompoundTreeStyle() {
-				@Override
-				public CharSequence getInitialOffset() {
-					return "";
-				}
-
-				@Override
-				public CharSequence getNoElementOffset() {
-					return "  ";
-				}
-
-				@Override
-				public CharSequence getEmptyElementOffset() {
-					return "| ";
-				}
-
-				@Override
-				public CharSequence getElementOffset() {
-					return "├ ";
-				}
-
-				@Override
-				public CharSequence getLastElementOffset() {
-					return "└ ";
-				}
-
-				@Override
-				public boolean getTagsToUpper() {
-					return false;
-				}
-			};
-		}
-		return this.style;
+		return TreeStyle.SLIM;
 	}
 
 	@Override

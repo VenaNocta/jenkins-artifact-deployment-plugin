@@ -19,8 +19,11 @@ import java.util.List;
 
 import org.kohsuke.stapler.DataBoundConstructor;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import hudson.Extension;
 
+@SuppressFBWarnings(value = "MS_PKGPROTECT",
+		justification = "These constants are intentionally exposed as public API for downstream plugin integrations.")
 public class MetadataVersionEntry extends AStaticMetadataEntry {
 
 	private static final long serialVersionUID = 1L;

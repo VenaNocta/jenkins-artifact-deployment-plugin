@@ -60,11 +60,14 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import hudson.AbortException;
 import hudson.model.Result;
 import jenkins.util.VirtualFile;
 import net.runeduniverse.lib.utils.common.URIBuilder;
 
+@SuppressFBWarnings(value = "MS_PKGPROTECT",
+		justification = "These constants are intentionally exposed as public API for downstream plugin integrations.")
 public class SonatypeNexusUploader extends ACpsDeployTask {
 
 	public static final String[] METADATA_MAVEN2_GROUPID = //
