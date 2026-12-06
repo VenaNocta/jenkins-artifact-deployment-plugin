@@ -7,7 +7,7 @@
 	<f:entry title="${%Server}" field="uri">
 		<f:textbox />
 	</f:entry>
-	<f:entry title="${%Repository}" field="repo">
+	<f:entry title="${%Repository}" field="repoSelectorRef">
 		<f:select />
 	</f:entry>
 	<f:entry title="${%Down-/Upload Credentials}"

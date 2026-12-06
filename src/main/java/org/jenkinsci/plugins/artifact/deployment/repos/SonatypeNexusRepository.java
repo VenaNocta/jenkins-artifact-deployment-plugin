@@ -30,7 +30,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.Map.Entry;
 import java.util.TreeMap;
-import java.util.TreeSet;
 import java.util.UUID;
 
 import org.apache.commons.codec.binary.Base64;
@@ -47,6 +46,7 @@ import org.kohsuke.stapler.AncestorInPath;
 import org.kohsuke.stapler.DataBoundConstructor;
 import org.kohsuke.stapler.DataBoundSetter;
 import org.kohsuke.stapler.QueryParameter;
+import org.kohsuke.stapler.StaplerRequest2;
 import org.kohsuke.stapler.verb.POST;
 import com.cloudbees.plugins.credentials.ContextInPath;
 import com.cloudbees.plugins.credentials.CredentialsMatchers;
@@ -71,6 +71,7 @@ import hudson.util.ListBoxModel;
 import hudson.util.ListBoxModel.Option;
 import jenkins.model.Jenkins;
 import net.runeduniverse.lib.utils.common.URIBuilder;
+import net.sf.json.JSONObject;
 
 public class SonatypeNexusRepository extends AArtifactRepository implements WithDownloadSupport, WithUploadSupport {
 
@@ -80,27 +81,30 @@ public class SonatypeNexusRepository extends AArtifactRepository implements With
 	public static final List<String> PROTOCOLS = List.of("http", "https");
 
 	@CheckForNull
-	private URI uri;
+	private URI uri = null;
 	@CheckForNull
-	private String repo;
+	private String type = null;
 	@CheckForNull
-	private String credentialId;
+	private String format = null;
+	@CheckForNull
+	private String repo = null;
+	@CheckForNull
+	private String credentialId = null;
 
 	public SonatypeNexusRepository(@NonNull final String uuid, final String name, @CheckForNull String description,
-			@CheckForNull URI uri, @CheckForNull String repo, @CheckForNull String credentialId) {
+			@CheckForNull URI uri, @CheckForNull String type, @CheckForNull String format, @CheckForNull String repo,
+			@CheckForNull String credentialId) {
 		super(UUID.fromString(uuid), name, description);
 		this.uri = uri;
+		this.type = Util.fixEmptyAndTrim(type);
 		this.repo = Util.fixEmptyAndTrim(repo);
+		this.format = Util.fixEmptyAndTrim(format);
 		this.credentialId = Util.fixEmptyAndTrim(credentialId);
 	}
 
 	@DataBoundConstructor
-	public SonatypeNexusRepository(@NonNull final String uuid, final String name, @CheckForNull String description,
-			@CheckForNull String uri, @CheckForNull String repo, @CheckForNull String credentialId) {
+	public SonatypeNexusRepository(@NonNull final String uuid, final String name, @CheckForNull String description) {
 		super(UUID.fromString(uuid), name, description);
-		setUri(uri);
-		this.repo = Util.fixEmptyAndTrim(repo);
-		this.credentialId = Util.fixEmptyAndTrim(credentialId);
 	}
 
 	public URI getUri() {
@@ -114,12 +118,21 @@ public class SonatypeNexusRepository extends AArtifactRepository implements With
 				.toURI(null);
 	}
 
+	public String getType() {
+		return this.type;
+	}
+
+	public String getFormat() {
+		return this.format;
+	}
+
 	public String getRepo() {
 		return this.repo;
 	}
 
-	public String getFormat() {
-		return "maven2";
+	// used by jelly
+	public String getRepoSelectorRef() {
+		return Descriptor.toRepoSelectorRef(this.type, this.format, this.repo);
 	}
 
 	public String getCredentialId() {
@@ -138,81 +151,7 @@ public class SonatypeNexusRepository extends AArtifactRepository implements With
 
 	@Override
 	public boolean hasUploadSupport() {
-		// TODO if "hosted".equals(type) => true else false
-		return true;
-	}
-
-	// TODO reuse for sth else!
-	// TODO compute & set repo-format ("maven2") on repo selection!
-	protected Set<String> computeTags() {
-		// TODO implement!
-		// consider tracking the owner(item)!
-		final Item item = null;
-		final String repo = this.repo;
-
-		if (this.uri == null || repo == null)
-			return Set.of();
-		final URIBuilder b = new URIBuilder(this.uri).appendPath("/service/rest/");
-		final URI repoURI = b.withChildPath("v1/repositories")
-				.toURI(null);
-		// invalid uri => no data
-		if (repoURI == null)
-			return Set.of();
-
-		final HttpClient client = ProxyConfiguration.newHttpClient();
-		final HttpRequest.Builder requestBuilder = ProxyConfiguration.newHttpRequestBuilder(repoURI)
-				.GET();
-		if (this.credentialId != null) {
-			final StandardUsernamePasswordCredentials cred = CredentialsMatchers.firstOrNull( //
-					CredentialsProvider.lookupCredentialsInItem( //
-							StandardUsernamePasswordCredentials.class, item, null),
-					CredentialsMatchers.withId(this.credentialId));
-			if (cred != null) {
-				requestBuilder.setHeader("Authorization",
-						"Basic " + Base64.encodeBase64String((cred.getUsername() + ":" + cred.getPassword()
-								.getPlainText()).getBytes()));
-			}
-		}
-		final Set<String> set = new TreeSet<>();
-		final HttpRequest request = requestBuilder.build();
-
-		JsonNode rootNode = null;
-		try {
-			final HttpResponse<String> response = client.send(request, BodyHandlers.ofString());
-			if (response.statusCode() == HttpURLConnection.HTTP_OK) {
-				rootNode = new ObjectMapper().readTree(response.body());
-				// set.add(ArtifactRepositoryTags.PROTOCOL__SONATYPE_NEXUS_APIv1);
-			}
-		} catch (IOException | InterruptedException e) {
-		}
-
-		if (rootNode instanceof ArrayNode arrayNode) {
-			for (Iterator<JsonNode> i = arrayNode.elements(); i.hasNext();) {
-				final JsonNode node = i.next();
-				final String repoId = getValue(node.get("name"));
-				final String format = getValue(node.get("format"));
-				final String type = getValue(node.get("type"));
-				if (!repo.equals(repoId) || format == null || type == null)
-					continue;
-				// set.add(ArtifactRepositoryTags.TYPE__SOURCE);
-				if ("hosted".equals(type)) {
-					// set.add(ArtifactRepositoryTags.TYPE__TARGET);
-				}
-				switch (format) {
-				case "maven2":
-					// set.add(ArtifactRepositoryTags.PROTOCOL__MAVEN2_HTTP);
-					break;
-				}
-				return set;
-			}
-		}
-		return set;
-	}
-
-	protected String getValue(final JsonNode node) {
-		if (!node.isValueNode())
-			return null;
-		return node.asText();
+		return "hosted".equals(type);
 	}
 
 	@DataBoundSetter
@@ -234,6 +173,16 @@ public class SonatypeNexusRepository extends AArtifactRepository implements With
 	}
 
 	@DataBoundSetter
+	public void setType(@Nullable final String type) {
+		this.type = Util.fixEmptyAndTrim(type);
+	}
+
+	@DataBoundSetter
+	public void setFormat(@Nullable final String format) {
+		this.format = Util.fixEmptyAndTrim(format);
+	}
+
+	@DataBoundSetter
 	public void setRepo(@Nullable final String repo) {
 		this.repo = Util.fixEmptyAndTrim(repo);
 	}
@@ -244,11 +193,25 @@ public class SonatypeNexusRepository extends AArtifactRepository implements With
 	}
 
 	@Extension
-	public static class SonatypeNexusDescriptor extends ArtifactRepositoryDescriptor {
+	public static class Descriptor extends ArtifactRepositoryDescriptor {
 
 		@Override
 		public String getDisplayName() {
 			return "Sonatype Nexus Repository";
+		}
+
+		@Override
+		public ArtifactRepository newInstance(final StaplerRequest2 req, final JSONObject formData)
+				throws FormException {
+			// unwrap repoSelectorRef values
+			if (formData.remove("repoSelectorRef") instanceof String ref) {
+				final String[] data = fromRepoSelectorRef(ref);
+				formData.put("type0", String.join(" ", data));
+				formData.put("type", data[0]);
+				formData.put("format", data[1]);
+				formData.put("repo", data[2]);
+			}
+			return super.newInstance(req, formData);
 		}
 
 		@Restricted(NoExternalUse.class)
@@ -305,9 +268,26 @@ public class SonatypeNexusRepository extends AArtifactRepository implements With
 			return FormValidation.aggregate(msgs);
 		}
 
+		public static String toRepoSelectorRef(final String type, final String format, final String repo) {
+			return Util.fixNull(type) + ":" + Util.fixNull(format) + ":" + Util.fixNull(repo);
+		}
+
+		public static String[] fromRepoSelectorRef(final String ref) {
+			String type = null;
+			String format = null;
+			String repo = null;
+			final String[] arr;
+			if (ref != null && 3 <= (arr = ref.split(":", 4)).length) {
+				type = StringUtils.trimToNull(arr[0]);
+				format = StringUtils.trimToNull(arr[1]);
+				repo = StringUtils.trimToNull(arr[2]);
+			}
+			return new String[] { type, format, repo };
+		}
+
 		@Restricted(NoExternalUse.class)
 		@POST
-		public FormValidation doCheckRepo(@ContextInPath ModelObject context, @QueryParameter String value) {
+		public FormValidation doCheckRepoSelectorRef(@ContextInPath ModelObject context, @QueryParameter String value) {
 			value = StringUtils.trimToNull(value);
 			if (value == null)
 				return FormValidation.error("Repository is required");
@@ -329,26 +309,29 @@ public class SonatypeNexusRepository extends AArtifactRepository implements With
 			return b.hasScheme(PROTOCOLS) ? b : null;
 		}
 
-		public ListBoxModel doFillRepoItems(@AncestorInPath Item item, @QueryParameter String uri,
-				@QueryParameter String repo, @QueryParameter String credentialId) {
-			repo = StringUtils.trimToNull(repo);
+		protected static final String TMPL_REPO_OPTION = "[%s] %s: %s";
+		protected static final String TMPL_REPO_OPTION_NOT_FOUND = "[%s] %s: %s (unavailable)";
+
+		@Restricted(NoExternalUse.class)
+		@POST
+		public ListBoxModel doFillRepoSelectorRefItems(@AncestorInPath Item item, @QueryParameter String uri,
+				@QueryParameter(value = "repoSelectorRef") String ref, @QueryParameter String credentialId) {
+			ref = StringUtils.trimToNull(ref);
+			final String[] refData = fromRepoSelectorRef(ref);
+			ref = toRepoSelectorRef(refData[0], refData[1], refData[2]);
 
 			final ListBoxModel dropdown = new ListBoxModel();
 			dropdown.add("- none -", "");
 
 			final URIBuilder b = getUriBuilder(uri);
-			if (b == null) {
-				if (repo != null)
-					dropdown.add(new Option(repo + " (unavailable)", repo, true));
-				return dropdown;
-			}
-
-			final URI repoURI = b.withChildPath("v1/repositories")
-					.toURI(null);
-			// invalid uri => empty dropdown
-			if (repoURI == null || repoURI.getHost() == null) {
-				if (repo != null)
-					dropdown.add(new Option(repo + " (unavailable)", repo, true));
+			final URI repoURI;
+			if (b == null || (repoURI = b.withChildPath("v1/repositories")
+					.toURI(null)) == null || repoURI.getHost() == null) {
+				if (refData[2] != null) {
+					dropdown.add(new Option(
+							String.format(TMPL_REPO_OPTION_NOT_FOUND, refData[1], refData[0], refData[2]), ref, true));
+				}
+				// invalid uri => empty dropdown
 				return dropdown;
 			}
 
@@ -376,34 +359,33 @@ public class SonatypeNexusRepository extends AArtifactRepository implements With
 			} catch (IOException | InterruptedException e) {
 			}
 
-			boolean found = repo == null;
+			boolean found = refData[2] == null;
 			if (rootNode != null && rootNode instanceof ArrayNode) {
-				final Map<String, List<String>> repoMap = new TreeMap<>();
+				final Map<String, String> repoMap = new TreeMap<>();
 				final ArrayNode arrayNode = (ArrayNode) rootNode;
 				for (Iterator<JsonNode> i = arrayNode.elements(); i.hasNext();) {
-					JsonNode node = i.next();
-					String id = getValue(node.get("name"));
-					String format = getValue(node.get("format"));
-					String type = getValue(node.get("type"));
-					if (id == null || format == null || type == null || !"hosted".equals(type))
+					final JsonNode node = i.next();
+					final String repoId = getValue(node.get("name"));
+					final String format = getValue(node.get("format"));
+					final String type = getValue(node.get("type"));
+					if (repoId == null || format == null || type == null)
 						continue;
-					repoMap.computeIfAbsent(format, k -> new LinkedList<>())
-							.add(id);
+					repoMap.put(String.format(TMPL_REPO_OPTION, format, type, repoId),
+							toRepoSelectorRef(type, format, repoId));
 				}
 
-				for (Entry<String, List<String>> entry : repoMap.entrySet()) {
+				for (Entry<String, String> entry : repoMap.entrySet()) {
 					final String key = entry.getKey();
-					final List<String> list = entry.getValue();
-					list.sort(null);
-					for (String repoId : list) {
-						final boolean f = !found && repo.equals(repoId);
-						dropdown.add(new Option(String.format("[%s] %s", key, repoId), repoId, f));
-						found = found | f;
-					}
+					final String repoRef = entry.getValue();
+					final boolean f = !found && ref.equals(repoRef);
+					dropdown.add(new Option(key, repoRef, f));
+					found = found | f;
 				}
 			}
-			if (!found)
-				dropdown.add(new Option(repo + " (unavailable)", repo, true));
+			if (!found) {
+				dropdown.add(new Option( //
+						String.format(TMPL_REPO_OPTION_NOT_FOUND, refData[1], refData[0], refData[2]), ref, true));
+			}
 			return dropdown;
 		}
 

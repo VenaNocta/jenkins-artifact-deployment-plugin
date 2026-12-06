@@ -218,8 +218,7 @@ public class SonatypeNexusUploader extends ACpsDeployTask {
 		case 200:
 			try (InputStream dataStream = responseEntity.getContent()) {
 				final JsonNode rootNode = new ObjectMapper().readTree(dataStream);
-				if (rootNode != null && rootNode instanceof ArrayNode) {
-					final ArrayNode arrayNode = (ArrayNode) rootNode;
+				if (rootNode instanceof ArrayNode arrayNode) {
 					for (Iterator<JsonNode> i = arrayNode.elements(); i.hasNext();) {
 						final JsonNode node = i.next();
 						final String id = getValue(node.get("name"));

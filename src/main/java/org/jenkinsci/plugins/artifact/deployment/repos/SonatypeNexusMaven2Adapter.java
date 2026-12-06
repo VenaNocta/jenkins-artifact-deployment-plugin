@@ -93,7 +93,7 @@ public class SonatypeNexusMaven2Adapter implements ArtifactRepositoryAdapter, Ma
 
 		@Override
 		public Maven2Repository adapt(final ArtifactRepository repository) {
-			if (repository instanceof SonatypeNexusRepository repo)
+			if (repository instanceof SonatypeNexusRepository repo && "maven2".equals(repo.getFormat()))
 				return new SonatypeNexusMaven2Adapter(repo);
 			return null;
 		}
