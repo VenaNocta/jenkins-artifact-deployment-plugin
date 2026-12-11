@@ -17,6 +17,7 @@ package org.jenkinsci.plugins.artifact.deployment.tasks;
 
 import java.util.List;
 
+import org.jenkinsci.Symbol;
 import org.kohsuke.stapler.DataBoundConstructor;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
@@ -43,6 +44,7 @@ public class MetadataVersionEntry extends AStaticMetadataEntry {
 	}
 
 	@Extension
+	@Symbol("fileVersionEntry")
 	public static class Descriptor extends hudson.model.Descriptor<MetadataEntry> {
 
 		@Override

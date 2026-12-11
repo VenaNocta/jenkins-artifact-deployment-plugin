@@ -34,6 +34,7 @@ import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
 import org.apache.commons.compress.compressors.xz.XZCompressorOutputStream;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.jenkinsci.Symbol;
 import org.jenkinsci.plugins.artifact.bundle.context.Bundle;
 import org.jenkinsci.plugins.artifact.deployment.steps.ACpsDeployTask;
 import org.jenkinsci.plugins.artifact.deployment.steps.CpsDeployTask;
@@ -119,6 +120,7 @@ public class CreateCompressedArchiveTask implements DeploymentTask {
 	}
 
 	@Extension
+	@Symbol("createCompressedArchive")
 	public static class Descriptor extends hudson.model.Descriptor<DeploymentTask> {
 
 		@Override

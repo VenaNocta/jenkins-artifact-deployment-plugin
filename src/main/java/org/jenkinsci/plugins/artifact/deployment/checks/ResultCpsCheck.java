@@ -13,10 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.jenkinsci.plugins.artifact.deployment.tasks;
+package org.jenkinsci.plugins.artifact.deployment.checks;
 
 import java.util.List;
 import org.apache.commons.lang.StringUtils;
+import org.jenkinsci.Symbol;
 import org.jenkinsci.plugins.artifact.deployment.steps.DeploymentExecData;
 import org.jenkinsci.plugins.workflow.steps.StepContext;
 import org.kohsuke.stapler.AncestorInPath;
@@ -113,6 +114,7 @@ public class ResultCpsCheck implements CpsCheck {
 	}
 
 	@Extension
+	@Symbol("matchResult")
 	public static class Descriptor extends hudson.model.Descriptor<CpsCheck> {
 
 		@Override

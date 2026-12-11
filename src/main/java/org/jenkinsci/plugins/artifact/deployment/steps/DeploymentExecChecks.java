@@ -19,7 +19,7 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.jenkinsci.plugins.artifact.deployment.tasks.CpsCheck;
+import org.jenkinsci.plugins.artifact.deployment.checks.CpsCheck;
 
 public class DeploymentExecChecks implements Serializable {
 

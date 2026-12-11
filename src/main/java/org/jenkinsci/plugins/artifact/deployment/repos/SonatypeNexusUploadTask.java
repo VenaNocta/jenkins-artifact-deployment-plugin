@@ -17,6 +17,7 @@ package org.jenkinsci.plugins.artifact.deployment.repos;
 
 import java.util.UUID;
 
+import org.jenkinsci.Symbol;
 import org.jenkinsci.plugins.artifact.deployment.steps.CpsDeployTask;
 import org.jenkinsci.plugins.artifact.deployment.tasks.DeploymentTask;
 import org.jenkinsci.plugins.artifact.lifecycle.config.ArtifactRepository;
@@ -75,6 +76,7 @@ public class SonatypeNexusUploadTask implements DeploymentTask {
 	}
 
 	@Extension
+	@Symbol("sonatypeNexusUpload")
 	public static class Descriptor extends hudson.model.Descriptor<DeploymentTask> {
 
 		@Override

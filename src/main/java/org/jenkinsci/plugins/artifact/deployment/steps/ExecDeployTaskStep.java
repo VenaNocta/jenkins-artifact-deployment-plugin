@@ -20,7 +20,7 @@ import java.util.Iterator;
 import java.util.Objects;
 import java.util.Set;
 
-import org.jenkinsci.plugins.artifact.deployment.tasks.CpsCheck;
+import org.jenkinsci.plugins.artifact.deployment.checks.CpsCheck;
 import org.jenkinsci.plugins.workflow.actions.LabelAction;
 import org.jenkinsci.plugins.workflow.graph.FlowNode;
 import org.jenkinsci.plugins.workflow.steps.Step;

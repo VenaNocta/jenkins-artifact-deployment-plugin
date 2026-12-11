@@ -20,6 +20,8 @@ import java.util.Collection;
 import java.util.LinkedList;
 import java.util.List;
 
+import org.jenkinsci.Symbol;
+import org.jenkinsci.plugins.artifact.deployment.checks.CpsCheck;
 import org.jenkinsci.plugins.artifact.deployment.steps.ACpsDeployTask;
 import org.jenkinsci.plugins.artifact.deployment.steps.CpsDeployTask;
 import org.jenkinsci.plugins.artifact.deployment.steps.DeployArtifactsStep;
@@ -102,6 +104,7 @@ public class SectionTask implements DeploymentTask {
 	}
 
 	@Extension
+	@Symbol("section")
 	public static class Descriptor extends hudson.model.Descriptor<DeploymentTask> {
 
 		@Override

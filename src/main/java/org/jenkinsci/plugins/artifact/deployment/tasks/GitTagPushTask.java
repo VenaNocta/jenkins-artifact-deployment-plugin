@@ -27,6 +27,7 @@ import java.util.regex.PatternSyntaxException;
 
 import org.eclipse.jgit.transport.RemoteConfig;
 import org.eclipse.jgit.transport.URIish;
+import org.jenkinsci.Symbol;
 import org.jenkinsci.plugins.artifact.bundle.context.Bundle;
 import org.jenkinsci.plugins.artifact.deployment.steps.ACpsDeployTask;
 import org.jenkinsci.plugins.artifact.deployment.steps.CpsDeployTask;
@@ -64,7 +65,7 @@ public class GitTagPushTask implements DeploymentTask {
 	public GitTagPushTask() {
 	}
 
-	public List<MetadataEntry> getEntries() {
+	public List<MetadataEntry> getMetadataMappings() {
 		return this.entries == null ? new ArrayList<>(0) : new ArrayList<>(this.entries);
 	}
 
@@ -89,7 +90,7 @@ public class GitTagPushTask implements DeploymentTask {
 	}
 
 	@DataBoundSetter
-	public void setEntries(final List<MetadataEntry> entries) {
+	public void setMetadataMappings(final List<MetadataEntry> entries) {
 		this.entries = new ArrayList<>(entries);
 	}
 
@@ -120,10 +121,12 @@ public class GitTagPushTask implements DeploymentTask {
 
 	@Override
 	public CpsDeployTask buildCpsTask() {
-		return new CpsTask(getEntries(), this.triggerKey, this.triggerValueRegex, this.tag, this.comment, this.force);
+		return new CpsTask(getMetadataMappings(), this.triggerKey, this.triggerValueRegex, this.tag, this.comment,
+				this.force);
 	}
 
 	@Extension
+	@Symbol("gitTagPush")
 	public static class Descriptor extends hudson.model.Descriptor<DeploymentTask> {
 
 		@Override

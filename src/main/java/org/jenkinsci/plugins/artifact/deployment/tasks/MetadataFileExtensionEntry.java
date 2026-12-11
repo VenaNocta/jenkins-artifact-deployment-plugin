@@ -17,6 +17,7 @@ package org.jenkinsci.plugins.artifact.deployment.tasks;
 
 import java.util.List;
 
+import org.jenkinsci.Symbol;
 import org.jenkinsci.plugins.artifact.bundle.context.Bundle;
 import org.kohsuke.stapler.DataBoundConstructor;
 
@@ -37,6 +38,7 @@ public class MetadataFileExtensionEntry extends AStaticMetadataEntry {
 	}
 
 	@Extension
+	@Symbol("fileExtensionEntry")
 	public static class Descriptor extends hudson.model.Descriptor<MetadataEntry> {
 
 		@Override

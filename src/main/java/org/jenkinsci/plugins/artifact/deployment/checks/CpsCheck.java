@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.jenkinsci.plugins.artifact.deployment.tasks;
+package org.jenkinsci.plugins.artifact.deployment.checks;
 
 import java.io.Serializable;
 

@@ -30,7 +30,7 @@
 		</div>
 	</div>
 	<f:entry title="Artifact Metadata Variable-Mapping">
-		<f:repeatableHeteroProperty field="entries"
-			hasHeader="true" />
+		<f:repeatableHeteroProperty
+			field="metadataMappings" hasHeader="true" />
 	</f:entry>
 </j:jelly>

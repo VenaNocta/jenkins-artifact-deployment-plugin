@@ -13,51 +13,39 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.jenkinsci.plugins.artifact.deployment.tasks;
+package org.jenkinsci.plugins.artifact.deployment.checks;
 
+import org.jenkinsci.Symbol;
 import org.jenkinsci.plugins.artifact.deployment.steps.DeploymentExecData;
-import org.jenkinsci.plugins.variant.OptionalExtension;
-import org.jenkinsci.plugins.workflow.job.WorkflowJob;
-import org.jenkinsci.plugins.workflow.multibranch.BranchJobProperty;
+import org.jenkinsci.plugins.workflow.cps.replay.ReplayCause;
 import org.jenkinsci.plugins.workflow.steps.StepContext;
 import org.kohsuke.stapler.DataBoundConstructor;
 import hudson.AbortException;
+import hudson.Extension;
 import hudson.model.Run;
-import jenkins.branch.Branch;
-import jenkins.scm.api.metadata.PrimaryInstanceMetadataAction;
 
-public class MatchBranchDefaultCpsCheck implements CpsCheck {
+public class BlockReplayedCpsCheck implements CpsCheck {
 
 	private static final long serialVersionUID = 1L;
 
 	@DataBoundConstructor
-	public MatchBranchDefaultCpsCheck() {
+	public BlockReplayedCpsCheck() {
 	}
 
 	@Override
 	public void check(final StepContext context, final DeploymentExecData data) throws Exception {
 		final Run<?, ?> run = context.get(Run.class);
-		final WorkflowJob job = run.getParent() instanceof WorkflowJob wfJob ? wfJob : null;
-		if (job == null)
-			throw new AbortException("Branch Check: not a Multibranch Pipeline!");
-
-		final BranchJobProperty property = job.getProperty(BranchJobProperty.class);
-		if (property == null)
-			throw new AbortException("Branch Check: Branch-Property reference missing!");
-
-		final Branch branch = property.getBranch();
-		if (branch == null)
-			throw new AbortException("Branch Check: Branch reference missing!");
-		if (branch.getAction(PrimaryInstanceMetadataAction.class) == null)
-			throw new AbortException("Branch Check: Active != Default");
+		if (run.getCause(ReplayCause.class) != null)
+			throw new AbortException("Check: Replayed Builds are prohibited!");
 	}
 
-	@OptionalExtension(requirePlugins = { "workflow-multibranch" })
+	@Extension
+	@Symbol("blockReplayed")
 	public static class Descriptor extends hudson.model.Descriptor<CpsCheck> {
 
 		@Override
 		public String getDisplayName() {
-			return "Branch Check: Only on Default Branch";
+			return "Block Replayed Check";
 		}
 	}
 }

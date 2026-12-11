@@ -13,11 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.jenkinsci.plugins.artifact.deployment.tasks;
+package org.jenkinsci.plugins.artifact.deployment.checks;
 
-import java.util.regex.Pattern;
-import java.util.regex.PatternSyntaxException;
-
+import org.jenkinsci.Symbol;
 import org.jenkinsci.plugins.artifact.deployment.steps.DeploymentExecData;
 import org.jenkinsci.plugins.variant.OptionalExtension;
 import org.jenkinsci.plugins.workflow.job.WorkflowJob;
@@ -25,40 +23,20 @@ import org.jenkinsci.plugins.workflow.multibranch.BranchJobProperty;
 import org.jenkinsci.plugins.workflow.steps.StepContext;
 import org.kohsuke.stapler.DataBoundConstructor;
 import hudson.AbortException;
-import hudson.Util;
 import hudson.model.Run;
 import jenkins.branch.Branch;
+import jenkins.scm.api.metadata.PrimaryInstanceMetadataAction;
 
-public class MatchBranchByRegexCpsCheck implements CpsCheck {
+public class MatchBranchDefaultCpsCheck implements CpsCheck {
 
 	private static final long serialVersionUID = 1L;
 
-	private final String regex;
-	private final Pattern pattern;
-
 	@DataBoundConstructor
-	public MatchBranchByRegexCpsCheck(String regex) {
-		this.regex = (regex = Util.fixEmptyAndTrim(regex)) == null ? "" : regex;
-		Pattern pattern;
-		try {
-			pattern = Pattern.compile(this.regex);
-		} catch (PatternSyntaxException e) {
-			pattern = null;
-		}
-		this.pattern = pattern;
-	}
-
-	public String getRegex() {
-		return this.regex;
+	public MatchBranchDefaultCpsCheck() {
 	}
 
 	@Override
 	public void check(final StepContext context, final DeploymentExecData data) throws Exception {
-		if (this.pattern == null) {
-			// theoretically unreachable
-			throw new AbortException(getDescriptor().getDisplayName() + " » Invalid Regex-Pattern provided!");
-		}
-
 		final Run<?, ?> run = context.get(Run.class);
 		final WorkflowJob job = run.getParent() instanceof WorkflowJob wfJob ? wfJob : null;
 		if (job == null)
@@ -71,20 +49,17 @@ public class MatchBranchByRegexCpsCheck implements CpsCheck {
 		final Branch branch = property.getBranch();
 		if (branch == null)
 			throw new AbortException("Branch Check: Branch reference missing!");
-
-		final String branchName = branch.getName();
-		if (!pattern.matcher(branchName)
-				.matches())
-			throw new AbortException(
-					"Branch Check: Active branch (" + branchName + ") not matched by Regex (" + this.regex + ")");
+		if (branch.getAction(PrimaryInstanceMetadataAction.class) == null)
+			throw new AbortException("Branch Check: Active != Default");
 	}
 
 	@OptionalExtension(requirePlugins = { "workflow-multibranch" })
+	@Symbol("matchBranchDefault")
 	public static class Descriptor extends hudson.model.Descriptor<CpsCheck> {
 
 		@Override
 		public String getDisplayName() {
-			return "Branch Check: Match by Regex";
+			return "Branch Check: Only on Default Branch";
 		}
 	}
 }
