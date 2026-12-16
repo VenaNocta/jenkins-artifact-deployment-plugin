@@ -32,6 +32,7 @@ import org.jenkinsci.plugins.artifact.bundle.context.Bundle;
 import org.jenkinsci.plugins.artifact.deployment.steps.ACpsDeployTask;
 import org.jenkinsci.plugins.artifact.deployment.steps.CpsDeployTask;
 import org.jenkinsci.plugins.gitclient.GitClient;
+import org.jenkinsci.plugins.variant.OptionalExtension;
 import org.jenkinsci.plugins.workflow.job.WorkflowJob;
 import org.jenkinsci.plugins.workflow.multibranch.BranchJobProperty;
 import org.jenkinsci.plugins.workflow.steps.StepContext;
@@ -125,7 +126,7 @@ public class GitTagPushTask implements DeploymentTask {
 				this.force);
 	}
 
-	@Extension
+	@OptionalExtension(requirePlugins = "git")
 	@Symbol("gitTagPush")
 	public static class Descriptor extends hudson.model.Descriptor<DeploymentTask> {
 

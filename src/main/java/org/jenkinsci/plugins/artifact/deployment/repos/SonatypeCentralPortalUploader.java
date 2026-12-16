@@ -336,7 +336,7 @@ public class SonatypeCentralPortalUploader extends ACpsDeployTask {
 				i.remove();
 			}
 		}
-		// validate the existance of all required artifacts per project
+		// validate the existence of all required artifacts per project
 		{
 			boolean errors = false;
 			for (Iterator<Entry<String, Map<String, Map<String, Set<Entry<VirtualFile, Map<String, Serializable>>>>>>> groupIterator = artifactsByGroupId
