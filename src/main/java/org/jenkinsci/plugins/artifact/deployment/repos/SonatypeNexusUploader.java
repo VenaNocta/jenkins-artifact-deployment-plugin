@@ -21,6 +21,7 @@ import java.io.Serializable;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
+import java.security.KeyStore;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -29,6 +30,8 @@ import java.util.Map.Entry;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.logging.Level;
+
+import javax.net.ssl.SSLContext;
 
 import org.apache.commons.lang.StringUtils;
 import org.apache.http.HttpEntity;
@@ -44,6 +47,8 @@ import org.apache.http.client.methods.HttpGet;
 import org.apache.http.client.methods.HttpPost;
 import org.apache.http.client.protocol.HttpClientContext;
 import org.apache.http.client.utils.URIUtils;
+import org.apache.http.conn.ssl.NoopHostnameVerifier;
+import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
 import org.apache.http.entity.ContentType;
 import org.apache.http.entity.mime.MultipartEntityBuilder;
 import org.apache.http.impl.auth.BasicScheme;
@@ -51,7 +56,10 @@ import org.apache.http.impl.client.BasicAuthCache;
 import org.apache.http.impl.client.BasicCredentialsProvider;
 import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.impl.client.HttpClientBuilder;
+import org.apache.http.impl.client.LaxRedirectStrategy;
 import org.apache.http.impl.conn.DefaultProxyRoutePlanner;
+import org.apache.http.ssl.SSLContexts;
+import org.apache.http.ssl.TrustStrategy;
 import org.jenkinsci.plugins.artifact.bundle.context.Bundle;
 import org.jenkinsci.plugins.artifact.deployment.steps.ACpsDeployTask;
 import com.cloudbees.plugins.credentials.common.StandardUsernamePasswordCredentials;
@@ -151,9 +159,17 @@ public class SonatypeNexusUploader extends ACpsDeployTask {
 			return true;
 		}
 
-		final HttpClientBuilder clientBuilder = HttpClientBuilder.create();
-
+		final HttpClientBuilder clientBuilder = HttpClientBuilder.create()
+				.setRedirectStrategy(new LaxRedirectStrategy());
 		{
+			if (this.repoConfig.getIgnoreTlsCert()) {
+				final TrustStrategy trustStrategy = (chain, authType) -> true;
+				final SSLContext sslContext = SSLContexts.custom()
+						.loadTrustMaterial((KeyStore) null, trustStrategy)
+						.build();
+				clientBuilder
+						.setSSLSocketFactory(new SSLConnectionSocketFactory(sslContext, NoopHostnameVerifier.INSTANCE));
+			}
 			final HttpHost proxyHost = getProxyHost();
 			if (proxyHost != null) {
 				log(Level.INFO, "using Proxy Route", null);
@@ -403,5 +419,4 @@ public class SonatypeNexusUploader extends ACpsDeployTask {
 		}
 		return false;
 	}
-
 }

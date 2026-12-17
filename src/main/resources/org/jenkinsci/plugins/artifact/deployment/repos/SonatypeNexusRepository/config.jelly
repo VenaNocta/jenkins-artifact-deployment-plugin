@@ -7,6 +7,10 @@
 	<f:entry title="${%Server}" field="uri">
 		<f:textbox />
 	</f:entry>
+	<f:entry title="Skip TLS Server Certificate Check"
+		field="ignoreTlsCert">
+		<f:checkbox />
+	</f:entry>
 	<f:entry title="${%Repository}" field="repoSelectorRef">
 		<f:select />
 	</f:entry>

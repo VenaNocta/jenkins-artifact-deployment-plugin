@@ -23,12 +23,21 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
+import java.security.KeyManagementException;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.security.cert.X509Certificate;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.Map.Entry;
+
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.X509TrustManager;
+
 import java.util.TreeMap;
 import java.util.UUID;
 
@@ -90,16 +99,18 @@ public class SonatypeNexusRepository extends AArtifactRepository implements With
 	private String repo = null;
 	@CheckForNull
 	private String credentialId = null;
+	private boolean ignoreTlsCert = false;
 
 	public SonatypeNexusRepository(@NonNull final String uuid, final String name, @CheckForNull String description,
 			@CheckForNull URI uri, @CheckForNull String type, @CheckForNull String format, @CheckForNull String repo,
-			@CheckForNull String credentialId) {
+			@CheckForNull String credentialId, final boolean ignoreTlsCert) {
 		super(UUID.fromString(uuid), name, description);
 		this.uri = uri;
 		this.type = Util.fixEmptyAndTrim(type);
 		this.repo = Util.fixEmptyAndTrim(repo);
 		this.format = Util.fixEmptyAndTrim(format);
 		this.credentialId = Util.fixEmptyAndTrim(credentialId);
+		this.ignoreTlsCert = ignoreTlsCert;
 	}
 
 	@DataBoundConstructor
@@ -149,6 +160,10 @@ public class SonatypeNexusRepository extends AArtifactRepository implements With
 		return getCredentialId();
 	}
 
+	public boolean getIgnoreTlsCert() {
+		return this.ignoreTlsCert;
+	}
+
 	@Override
 	public boolean hasUploadSupport() {
 		return "hosted".equals(type);
@@ -192,6 +207,15 @@ public class SonatypeNexusRepository extends AArtifactRepository implements With
 		this.credentialId = Util.fixEmptyAndTrim(credentialId);
 	}
 
+	@DataBoundSetter
+	public void setIgnoreTlsCert(final boolean ignoreTlsCert) {
+		this.ignoreTlsCert = ignoreTlsCert;
+	}
+
+	public static boolean isSupported(final ArtifactRepository repository) {
+		return repository instanceof SonatypeNexusRepository;
+	}
+
 	@Extension
 	public static class Descriptor extends ArtifactRepositoryDescriptor {
 
@@ -214,10 +238,28 @@ public class SonatypeNexusRepository extends AArtifactRepository implements With
 			return super.newInstance(req, formData);
 		}
 
+		private static final class NoCheckX509TrustManager implements X509TrustManager {
+			@Override
+			public X509Certificate[] getAcceptedIssuers() {
+				return null;
+			}
+
+			@Override
+			public void checkClientTrusted(X509Certificate[] certs, String authType) {
+				// no check
+			}
+
+			@Override
+			public void checkServerTrusted(X509Certificate[] certs, String authType) {
+				// no check
+			}
+		}
+
 		@Restricted(NoExternalUse.class)
 		@POST
 		public FormValidation doCheckUri(@AncestorInPath Item item, @ContextInPath ModelObject context,
-				@QueryParameter String value, @QueryParameter String credentialsId) {
+				@QueryParameter String value, @QueryParameter String credentialsId,
+				@QueryParameter final Boolean ignoreTlsCert) {
 			value = StringUtils.trimToNull(value);
 			if (value == null)
 				return FormValidation.error("URI is required");
@@ -243,7 +285,18 @@ public class SonatypeNexusRepository extends AArtifactRepository implements With
 			if (repoURI == null || repoURI.getHost() == null)
 				return FormValidation.error("Invalid URL");
 
-			final HttpClient client = ProxyConfiguration.newHttpClient();
+			final HttpClient.Builder clientBuilder = ProxyConfiguration.newHttpClientBuilder();
+			if (Boolean.TRUE.equals(ignoreTlsCert)) {
+				try {
+					final SSLContext sslContext = SSLContext.getInstance("TLS");
+					sslContext.init(null, new TrustManager[] { new NoCheckX509TrustManager() }, new SecureRandom());
+					clientBuilder.sslContext(sslContext);
+				} catch (NoSuchAlgorithmException | KeyManagementException e) {
+					return FormValidation.warning(e, "Failed to initialize SSLContext");
+				}
+			}
+			final HttpClient client = clientBuilder.followRedirects(HttpClient.Redirect.NORMAL)
+					.build();
 			final HttpRequest request = ProxyConfiguration.newHttpRequestBuilder(repoURI)
 					.GET()
 					.build();
@@ -315,7 +368,8 @@ public class SonatypeNexusRepository extends AArtifactRepository implements With
 		@Restricted(NoExternalUse.class)
 		@POST
 		public ListBoxModel doFillRepoSelectorRefItems(@AncestorInPath Item item, @QueryParameter String uri,
-				@QueryParameter(value = "repoSelectorRef") String ref, @QueryParameter String credentialId) {
+				@QueryParameter(value = "repoSelectorRef") String ref, @QueryParameter String credentialId,
+				@QueryParameter final Boolean ignoreTlsCert) {
 			ref = StringUtils.trimToNull(ref);
 			final String[] refData = fromRepoSelectorRef(ref);
 			ref = toRepoSelectorRef(refData[0], refData[1], refData[2]);
@@ -335,7 +389,18 @@ public class SonatypeNexusRepository extends AArtifactRepository implements With
 				return dropdown;
 			}
 
-			final HttpClient client = ProxyConfiguration.newHttpClient();
+			final HttpClient.Builder clientBuilder = ProxyConfiguration.newHttpClientBuilder();
+			if (Boolean.TRUE.equals(ignoreTlsCert)) {
+				try {
+					final SSLContext sslContext = SSLContext.getInstance("TLS");
+					sslContext.init(null, new TrustManager[] { new NoCheckX509TrustManager() }, new SecureRandom());
+					clientBuilder.sslContext(sslContext);
+				} catch (NoSuchAlgorithmException | KeyManagementException e) {
+					return dropdown;
+				}
+			}
+			final HttpClient client = clientBuilder.followRedirects(HttpClient.Redirect.NORMAL)
+					.build();
 			final HttpRequest.Builder requestBuilder = ProxyConfiguration.newHttpRequestBuilder(repoURI)
 					.GET();
 			if ((credentialId = StringUtils.trimToNull(credentialId)) != null) {
@@ -407,8 +472,7 @@ public class SonatypeNexusRepository extends AArtifactRepository implements With
 		@Restricted(NoExternalUse.class)
 		@POST
 		public FormValidation doCheckCredentialId(@AncestorInPath Item item, @QueryParameter String value,
-				@QueryParameter String uri) {
-
+				@QueryParameter String uri, @QueryParameter final Boolean ignoreTlsCert) {
 			final URIBuilder b = getUriBuilder(uri);
 			if (b == null)
 				return FormValidation.ok();
@@ -419,7 +483,18 @@ public class SonatypeNexusRepository extends AArtifactRepository implements With
 			if (repoURI == null || repoURI.getHost() == null)
 				return FormValidation.ok();
 
-			final HttpClient client = ProxyConfiguration.newHttpClient();
+			final HttpClient.Builder clientBuilder = ProxyConfiguration.newHttpClientBuilder();
+			if (Boolean.TRUE.equals(ignoreTlsCert)) {
+				try {
+					final SSLContext sslContext = SSLContext.getInstance("TLS");
+					sslContext.init(null, new TrustManager[] { new NoCheckX509TrustManager() }, new SecureRandom());
+					clientBuilder.sslContext(sslContext);
+				} catch (NoSuchAlgorithmException | KeyManagementException e) {
+					return FormValidation.warning(e, "Failed to initialize SSLContext");
+				}
+			}
+			final HttpClient client = clientBuilder.followRedirects(HttpClient.Redirect.NORMAL)
+					.build();
 			final HttpRequest.Builder requestBuilder = ProxyConfiguration.newHttpRequestBuilder(repoURI)
 					.GET();
 			if ((value = StringUtils.trimToNull(value)) != null) {
@@ -445,10 +520,6 @@ public class SonatypeNexusRepository extends AArtifactRepository implements With
 				return FormValidation.warning("Credentials unauthorized!");
 			return FormValidation.ok();
 		}
-	}
-
-	public static boolean isSupported(final ArtifactRepository repository) {
-		return repository instanceof SonatypeNexusRepository;
 	}
 
 	@Extension
